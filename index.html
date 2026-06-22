@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학습 플랫폼 명단 등록</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.09);
+  }
+
+  .logo {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #ecf0f1;
+  }
+  .logo h1 { font-size: 18px; color: #2c3e50; font-weight: 700; }
+  .logo p { font-size: 13px; color: #95a5a6; margin-top: 5px; }
+
+  /* 화면 전환 */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .step-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #3498db;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .screen-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 22px;
+  }
+
+  /* 선택 버튼 */
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .btn-grid.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+  .choice-btn {
+    border: 2px solid #dde3ea;
+    background: white;
+    border-radius: 12px;
+    padding: 22px 10px 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2c3e50;
+    font-family: inherit;
+  }
+  .choice-btn .icon { font-size: 32px; display: block; margin-bottom: 10px; }
+  .choice-btn:hover:not(:disabled) {
+    border-color: #3498db;
+    background: #eaf4fd;
+    color: #2980b9;
+  }
+  .choice-btn:disabled {
+    background: #fafafa;
+    color: #c0c8d0;
+    cursor: not-allowed;
+    border-color: #eaecee;
+  }
+  .choice-btn .sub-text {
+    font-size: 11px;
+    font-weight: 400;
+    color: #e74c3c;
+    display: block;
+    margin-top: 5px;
+  }
+
+  .alert-msg {
+    display: none;
+    margin-top: 12px;
+    background: #fdf2f2;
+    border: 1px solid #f5c6c6;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #c0392b;
+    text-align: center;
+  }
+
+  /* 입력 폼 */
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 6px;
+  }
+  .form-label .req { color: #e74c3c; margin-left: 2px; }
+  .form-hint {
+    font-size: 11px;
+    color: #95a5a6;
+    margin-top: 5px;
+    line-height: 1.5;
+  }
+
+  .input-wrap { position: relative; }
+  .form-input {
+    width: 100%;
+    border: 1.5px solid #dde3ea;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: #2c3e50;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    background: white;
+  }
+  .form-input:focus { outline: none; border-color: #3498db; }
+  .form-input.has-suffix { padding-right: 100px; }
+  .input-suffix {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: #7f8c8d;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .form-input.is-readonly {
+    background: #f8f9fa;
+    color: #7f8c8d;
+  }
+  .form-select {
+    width: 100%;
+    border: 1.5px solid #dde3ea;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: #2c3e50;
+    background: white;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .form-select:focus { outline: none; border-color: #3498db; }
+
+  .hakbun-box {
+    background: #eaf4fd;
+    border: 1.5px solid #3498db;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2980b9;
+  }
+
+  .field-error {
+    font-size: 12px;
+    color: #e74c3c;
+    margin-top: 5px;
+    display: none;
+  }
+
+  .submit-btn {
+    width: 100%;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 6px;
+    transition: background 0.2s;
+  }
+  .submit-btn:hover { background: #2980b9; }
+  .submit-btn:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+  .back-link {
+    display: block;
+    text-align: center;
+    margin-top: 14px;
+    font-size: 13px;
+    color: #95a5a6;
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+    width: 100%;
+  }
+  .back-link:hover { color: #2c3e50; }
+
+  /* 완료 화면 */
+  .done-icon { text-align: center; font-size: 54px; margin-bottom: 10px; }
+  .done-title { text-align: center; font-size: 20px; font-weight: 700; color: #27ae60; margin-bottom: 5px; }
+  .done-sub { text-align: center; font-size: 13px; color: #95a5a6; margin-bottom: 22px; }
+
+  .result-card {
+    background: #f8f9fa;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .result-header {
+    background: #2c3e50;
+    color: white;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 16px;
+    border-bottom: 1px solid #ecf0f1;
+    font-size: 14px;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-key { color: #7f8c8d; }
+  .result-val { font-weight: 700; color: #2c3e50; }
+  .result-val.highlight { color: #e74c3c; }
+
+  .memo-box {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: #7f6000;
+    margin-top: 14px;
+    line-height: 1.7;
+  }
+
+  /* 모달 */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-bg.show { display: flex; }
+  .modal-box {
+    background: white;
+    border-radius: 14px;
+    padding: 28px 24px;
+    width: 310px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.18);
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: #2c3e50; margin-bottom: 10px; }
+  .modal-body { font-size: 13px; color: #7f8c8d; line-height: 1.7; margin-bottom: 22px; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-btn {
+    flex: 1;
+    padding: 11px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .modal-btn.cancel { background: #ecf0f1; color: #555; }
+  .modal-btn.confirm { background: #3498db; color: white; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="logo">
+    <h1>학습 플랫폼 명단 등록</h1>
+    <p>논산여자상업고등학교</p>
+  </div>
+
+  <!-- 화면 1: 구분 선택 -->
+  <div id="s-role" class="screen active">
+    <div class="step-label">Step 1</div>
+    <div class="screen-title">구분을 선택하세요</div>
+    <div class="btn-grid">
+      <button class="choice-btn" onclick="selectRole('teacher')">
+        <span class="icon">👩‍🏫</span>선생님
+      </button>
+      <button class="choice-btn" onclick="selectRole('student')">
+        <span class="icon">🎒</span>학생
+      </button>
+    </div>
+  </div>
+
+  <!-- 화면 2: 학년 선택 (학생만) -->
+  <div id="s-grade" class="screen">
+    <div class="step-label">Step 2</div>
+    <div class="screen-title">학년을 선택하세요</div>
+    <div class="btn-grid triple">
+      <button class="choice-btn" onclick="selectGrade(1)"><span class="icon">1️⃣</span>1학년</button>
+      <button class="choice-btn" onclick="selectGrade(2)"><span class="icon">2️⃣</span>2학년</button>
+      <button class="choice-btn" onclick="selectGrade(3)"><span class="icon">3️⃣</span>3학년</button>
+    </div>
+    <button class="back-link" onclick="showScreen('s-role')">← 이전으로</button>
+  </div>
+
+  <!-- 화면 3: 플랫폼 선택 -->
+  <div id="s-platform" class="screen">
+    <div class="step-label" id="platform-step-label">Step 2</div>
+    <div class="screen-title">플랫폼을 선택하세요</div>
+    <div class="btn-grid">
+      <button class="choice-btn" onclick="selectPlatform('orjo')">
+        <span class="icon">📚</span>오르조
+      </button>
+      <button class="choice-btn" id="cherry-btn" onclick="selectPlatform('cherry')">
+        <span class="icon">🍒</span>체리스쿨
+        <span class="sub-text" id="cherry-sub" style="display:none">1학년 전용</span>
+      </button>
+    </div>
+    <div class="alert-msg" id="cherry-alert">⚠️ 체리스쿨은 1학년만 가입 가능합니다.</div>
+    <button class="back-link" id="platform-back" onclick="goBackFromPlatform()">← 이전으로</button>
+  </div>
+
+  <!-- 화면 4: 정보 입력 -->
+  <div id="s-form" class="screen">
+    <div class="step-label" id="form-step-label">Step 3</div>
+    <div class="screen-title" id="form-title"></div>
+    <div id="form-body"></div>
+    <button class="back-link" onclick="showScreen('s-platform')">← 이전으로</button>
+  </div>
+
+  <!-- 화면 5: 등록 완료 -->
+  <div id="s-done" class="screen">
+    <div class="done-icon">✅</div>
+    <div class="done-title">등록 완료!</div>
+    <div class="done-sub">아래 정보를 꼭 기억해 두세요.</div>
+    <div class="result-card">
+      <div class="result-header">📋 등록된 정보</div>
+      <div id="done-content"></div>
+    </div>
+    <div class="memo-box">
+      📌 이 화면을 사진으로 찍거나, 아이디와 비밀번호를 꼭 메모해 두세요.<br>
+      나중에 찾기 어려울 수 있습니다.
+    </div>
+  </div>
+
+</div>
+
+<!-- 중복 확인 모달 -->
+<div class="modal-bg" id="modal-dup">
+  <div class="modal-box">
+    <div class="modal-title">⚠️ 이미 등록된 정보가 있습니다</div>
+    <div class="modal-body">
+      기존에 등록된 정보를 새로 입력한 내용으로 <strong>수정</strong>하시겠습니까?
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeModal()">취소</button>
+      <button class="modal-btn confirm" onclick="confirmOverwrite()">수정하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── 상태 ───────────────────────────────────────────
+var S = {
+  role: null,       // 'teacher' | 'student'
+  grade: null,      // 1 | 2 | 3
+  platform: null,   // 'orjo' | 'cherry'
+  lastFormData: null
+};
+
+// ─── 화면 전환 ───────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(el) {
+    el.classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── Step 1: 구분 선택 ───────────────────────────────
+function selectRole(role) {
+  S.role = role;
+  S.grade = null;
+  if (role === 'teacher') {
+    document.getElementById('platform-step-label').textContent = 'Step 2';
+    document.getElementById('form-step-label').textContent = 'Step 3';
+    setupPlatformScreen();
+    showScreen('s-platform');
+  } else {
+    showScreen('s-grade');
+  }
+}
+
+// ─── Step 2: 학년 선택 (학생만) ──────────────────────
+function selectGrade(grade) {
+  S.grade = grade;
+  document.getElementById('platform-step-label').textContent = 'Step 3';
+  document.getElementById('form-step-label').textContent = 'Step 4';
+  setupPlatformScreen();
+  showScreen('s-platform');
+}
+
+// ─── Step 3: 플랫폼 화면 준비 ────────────────────────
+function setupPlatformScreen() {
+  var cherryBtn = document.getElementById('cherry-btn');
+  var cherrySub = document.getElementById('cherry-sub');
+  var cherryAlert = document.getElementById('cherry-alert');
+
+  // 학생이고 1학년이 아니면 체리 버튼 비활성화
+  var cherryLocked = S.role === 'student' && S.grade !== 1;
+  cherryBtn.disabled = cherryLocked;
+  cherrySub.style.display = cherryLocked ? 'none' : 'none';
+  cherryAlert.style.display = cherryLocked ? 'block' : 'none';
+}
+
+function goBackFromPlatform() {
+  if (S.role === 'teacher') showScreen('s-role');
+  else showScreen('s-grade');
+}
+
+// ─── Step 4: 플랫폼 선택 및 폼 생성 ─────────────────
+function selectPlatform(platform) {
+  S.platform = platform;
+  buildForm();
+  showScreen('s-form');
+}
+
+function buildForm() {
+  var isCherry = S.platform === 'cherry';
+  var isStudent = S.role === 'student';
+  var minPass = isCherry ? 4 : 6;
+  var platformLabel = isCherry ? '체리스쿨' : '오르조';
+  var roleLabel = S.role === 'teacher' ? '선생님' : '학생';
+
+  document.getElementById('form-title').textContent = platformLabel + ' ' + roleLabel + ' 등록';
+
+  var html = '';
+
+  // 오르조 학생: 학년 표시 (readonly)
+  if (isStudent && !isCherry) {
+    html += field('학년', '<input class="form-input is-readonly" type="text" value="' + S.grade + '학년" readonly>');
+  }
+
+  // 체리 학생: 학년(고정) + 반 + 번호 + 학번
+  if (isStudent && isCherry) {
+    html += field('학년', '<input class="form-input is-readonly" type="text" value="1학년" readonly>');
+    html += field('반 <span class="req">*</span>',
+      sel('f-class', 6, '반', 'calcHakbun()'));
+    html += field('번호 <span class="req">*</span>',
+      sel('f-num', 20, '번', 'calcHakbun()'));
+    html += '<div class="form-group"><label class="form-label">학번 (자동 계산)</label>' +
+            '<div class="hakbun-box" id="f-hakbun">반과 번호를 먼저 선택하세요</div></div>';
+  }
+
+  // 이름
+  html += field('이름 <span class="req">*</span>',
+    '<input class="form-input" type="text" id="f-name" placeholder="이름을 입력하세요">');
+
+  // 아이디
+  html += field('아이디 <span class="req">*</span>',
+    '<div class="input-wrap">' +
+    '<input class="form-input has-suffix" type="text" id="f-uid" placeholder="영문·숫자만 입력" oninput="liveCheck(this,\"err-uid\")">' +
+    '<span class="input-suffix">@nsgch.kr</span>' +
+    '</div>' +
+    '<div class="form-hint">영문(a-z, A-Z)과 숫자(0-9)만 사용할 수 있습니다.</div>' +
+    '<div class="field-error" id="err-uid">아이디는 영문과 숫자만 입력할 수 있습니다.</div>');
+
+  // 비밀번호
+  html += field('비밀번호 <span class="req">*</span>',
+    '<input class="form-input" type="text" id="f-pw" placeholder="영문·숫자, ' + minPass + '자리 이상" oninput="liveCheckPw(this,' + minPass + ')">' +
+    '<div class="form-hint">영문(a-z, A-Z)과 숫자(0-9)만 사용 가능하며, <strong>' + minPass + '자리 이상</strong>이어야 합니다.</div>' +
+    '<div class="field-error" id="err-pw">비밀번호는 영문·숫자 ' + minPass + '자리 이상으로 만들어야 합니다.</div>');
+
+  html += '<button class="submit-btn" id="submit-btn" onclick="submitForm()">등록하기</button>';
+
+  document.getElementById('form-body').innerHTML = html;
+}
+
+// 입력 필드 HTML 감싸기
+function field(label, inputHtml) {
+  return '<div class="form-group"><label class="form-label">' + label + '</label>' + inputHtml + '</div>';
+}
+
+// select 드롭다운 생성
+function sel(id, max, unit, onchange) {
+  var html = '<select class="form-select" id="' + id + '" onchange="' + onchange + '">';
+  html += '<option value="">' + unit.replace('반','반').replace('번','번') + ' 선택</option>';
+  for (var i = 1; i <= max; i++) html += '<option value="' + i + '">' + i + unit + '</option>';
+  html += '</select>';
+  return html;
+}
+
+// ─── 학번 자동 계산 ───────────────────────────────────
+function calcHakbun() {
+  var c = document.getElementById('f-class').value;
+  var n = document.getElementById('f-num').value;
+  var box = document.getElementById('f-hakbun');
+  if (c && n) {
+    box.textContent = 10000 + parseInt(c) * 100 + parseInt(n);
+  } else {
+    box.textContent = '반과 번호를 먼저 선택하세요';
+  }
+}
+
+// ─── 실시간 유효성 표시 ───────────────────────────────
+var ALNUM = /^[a-zA-Z0-9]*$/;
+
+function liveCheck(el, errId) {
+  var err = document.getElementById(errId);
+  err.style.display = (el.value && !ALNUM.test(el.value)) ? 'block' : 'none';
+}
+
+function liveCheckPw(el, min) {
+  var err = document.getElementById('err-pw');
+  var v = el.value;
+  err.style.display = (v && (!ALNUM.test(v) || v.length < min)) ? 'block' : 'none';
+}
+
+// ─── 제출 ─────────────────────────────────────────────
+function submitForm() {
+  var data = collectData();
+  if (!data) return;
+
+  S.lastFormData = data;
+  setSubmitState(true);
+
+  google.script.run
+    .withSuccessHandler(onSubmitResult)
+    .withFailureHandler(onSubmitError)
+    .submitData(data);
+}
+
+function collectData() {
+  var isCherry = S.platform === 'cherry';
+  var isStudent = S.role === 'student';
+  var minPass = isCherry ? 4 : 6;
+
+  var name = val('f-name');
+  var uid  = val('f-uid');
+  var pw   = val('f-pw');
+
+  if (!name) return alert('이름을 입력하세요.'), null;
+  if (!uid)  return alert('아이디를 입력하세요.'), null;
+  if (!ALNUM.test(uid)) return alert('아이디는 영문과 숫자만 입력할 수 있습니다.'), null;
+  if (!pw)   return alert('비밀번호를 입력하세요.'), null;
+  if (!ALNUM.test(pw)) return alert('비밀번호는 영문과 숫자만 입력할 수 있습니다.'), null;
+  if (pw.length < minPass) return alert('비밀번호는 ' + minPass + '자리 이상이어야 합니다.'), null;
+
+  var data = {
+    role: S.role,
+    platform: S.platform,
+    grade: S.grade,
+    name: name,
+    userId: uid,
+    password: pw,
+    forceUpdate: false
+  };
+
+  if (isStudent && isCherry) {
+    var c = val('f-class');
+    var n = val('f-num');
+    if (!c) return alert('반을 선택하세요.'), null;
+    if (!n) return alert('번호를 선택하세요.'), null;
+    data.classNum = c;
+    data.studentNum = n;
+  }
+
+  return data;
+}
+
+function val(id) {
+  var el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+
+function setSubmitState(loading) {
+  var btn = document.getElementById('submit-btn');
+  if (!btn) return;
+  btn.disabled = loading;
+  btn.textContent = loading ? '처리 중...' : '등록하기';
+}
+
+// ─── 제출 결과 처리 ───────────────────────────────────
+function onSubmitResult(result) {
+  setSubmitState(false);
+  if (result.status === 'success') {
+    showDone(S.lastFormData);
+  } else if (result.status === 'duplicate') {
+    document.getElementById('modal-dup').classList.add('show');
+  } else {
+    alert('오류가 발생했습니다: ' + (result.message || '알 수 없는 오류'));
+  }
+}
+
+function onSubmitError() {
+  setSubmitState(false);
+  alert('서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+}
+
+// ─── 모달 ─────────────────────────────────────────────
+function closeModal() {
+  document.getElementById('modal-dup').classList.remove('show');
+}
+
+function confirmOverwrite() {
+  closeModal();
+  var data = Object.assign({}, S.lastFormData, { forceUpdate: true });
+  S.lastFormData = data;
+  setSubmitState(true);
+  google.script.run
+    .withSuccessHandler(onSubmitResult)
+    .withFailureHandler(onSubmitError)
+    .submitData(data);
+}
+
+// ─── 완료 화면 ───────────────────────────────────────
+function showDone(d) {
+  var isCherry = d.platform === 'cherry';
+  var isStudent = d.role === 'student';
+  var email = d.userId + '@nsgch.kr';
+  var platformLabel = isCherry ? '체리스쿨' : '오르조';
+  var roleLabel = d.role === 'teacher' ? '선생님' : '학생';
+
+  var rows = '';
+  rows += dRow('플랫폼', platformLabel);
+  rows += dRow('구분', roleLabel);
+
+  if (isStudent) {
+    if (isCherry) {
+      rows += dRow('학년', '1학년');
+      rows += dRow('반', d.classNum + '반');
+      rows += dRow('번호', d.studentNum + '번');
+      var hakbun = 10000 + parseInt(d.classNum) * 100 + parseInt(d.studentNum);
+      rows += dRow('학번', hakbun);
+    } else {
+      rows += dRow('학년', d.grade + '학년');
+    }
+  }
+
+  rows += dRow('이름', d.name);
+  rows += dRow('이메일(아이디)', email);
+  rows += '<div class="result-row"><span class="result-key">비밀번호</span>' +
+          '<span class="result-val highlight">' + d.password + '</span></div>';
+
+  document.getElementById('done-content').innerHTML = rows;
+  showScreen('s-done');
+}
+
+function dRow(key, val) {
+  return '<div class="result-row"><span class="result-key">' + key +
+         '</span><span class="result-val">' + val + '</span></div>';
+}
+</script>
+</body>
+</html>

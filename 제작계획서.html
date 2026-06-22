@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>구글 앱스크립트 제작 계획서</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; color: #2c3e50; }
+
+  .header {
+    background: #2c3e50;
+    color: white;
+    padding: 32px 40px;
+  }
+  .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .header p { font-size: 14px; opacity: 0.7; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+
+  .section {
+    background: white;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e8ecf0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-block;
+    background: #3498db;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 20px;
+  }
+  .badge.green { background: #27ae60; }
+  .badge.orange { background: #e67e22; }
+  .badge.red { background: #e74c3c; }
+  .badge.purple { background: #8e44ad; }
+
+  /* 흐름도 */
+  .flow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 16px 0;
+  }
+  .flow-box {
+    background: #eaf4fd;
+    border: 2px solid #3498db;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    min-width: 110px;
+  }
+  .flow-box.teacher { background: #fef9e7; border-color: #f39c12; }
+  .flow-box.student { background: #eafaf1; border-color: #27ae60; }
+  .flow-box.end { background: #fdf2f8; border-color: #8e44ad; }
+  .flow-arrow {
+    font-size: 20px;
+    color: #95a5a6;
+    padding: 0 6px;
+  }
+
+  /* 테이블 */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+  th {
+    background: #2c3e50;
+    color: white;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid #ecf0f1; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #f8f9fa; }
+
+  /* 입력 항목 카드 */
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .card {
+    border: 1.5px solid #dde3ea;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: white;
+    background: #2c3e50;
+    padding: 6px 12px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .card-title.orjo { background: #3498db; }
+  .card-title.cherry { background: #e74c3c; }
+  .card ul { list-style: none; }
+  .card ul li {
+    padding: 6px 0;
+    font-size: 13px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card ul li:last-child { border-bottom: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3498db; flex-shrink: 0; }
+  .dot.fixed { background: #95a5a6; }
+  .dot.auto { background: #27ae60; }
+
+  /* 규칙 박스 */
+  .rule-box {
+    background: #fff8e1;
+    border-left: 4px solid #f39c12;
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+    margin: 8px 0;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .rule-box.blue { background: #e8f4fd; border-color: #3498db; }
+  .rule-box.red { background: #fdf2f2; border-color: #e74c3c; }
+  .rule-box.green { background: #eafaf1; border-color: #27ae60; }
+
+  /* 파일 구조 */
+  .file-tree {
+    background: #1e272e;
+    color: #dfe6e9;
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: monospace;
+    font-size: 14px;
+    line-height: 2;
+  }
+  .file-tree .folder { color: #fdcb6e; }
+  .file-tree .file { color: #74b9ff; }
+  .file-tree .comment { color: #636e72; font-size: 12px; }
+
+  .step-list { counter-reset: step; }
+  .step-item {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 14px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 28px;
+    height: 28px;
+    background: #3498db;
+    color: white;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-text { font-size: 14px; line-height: 1.6; padding-top: 3px; }
+
+  .highlight { color: #e74c3c; font-weight: 600; }
+  .note { font-size: 12px; color: #7f8c8d; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📋 구글 앱스크립트 제작 계획서</h1>
+  <p>오르조 &amp; 체리스쿨 학생 명단 등록 시스템</p>
+</div>
+
+<div class="container">
+
+  <!-- 1. 전체 개요 -->
+  <div class="section">
+    <div class="section-title">📌 전체 개요</div>
+    <table>
+      <tr><th style="width:160px">항목</th><th>내용</th></tr>
+      <tr><td>목적</td><td>선생님과 학생이 직접 정보를 입력하여 학습 플랫폼 가입에 필요한 명단을 자동 수집</td></tr>
+      <tr><td>접근 방식</td><td>링크만 열면 입력 가능 (구글 로그인 불필요)</td></tr>
+      <tr><td>저장 위치</td><td>구글 스프레드시트 <strong>「오르조와 체리 조사」</strong></td></tr>
+      <tr><td>시트 구성</td><td>탭 2개 — <strong>오르조</strong> 탭 / <strong>체리</strong> 탭</td></tr>
+      <tr><td>대상 플랫폼</td><td>오르조 (전 학년), 체리스쿨 (1학년 전용)</td></tr>
+    </table>
+  </div>
+
+  <!-- 2. 화면 흐름 -->
+  <div class="section">
+    <div class="section-title">🔄 화면 흐름 (학생이 링크를 열었을 때)</div>
+
+    <p style="font-size:13px; color:#7f8c8d; margin-bottom:16px;">① 구분 선택 → ② 학년 선택(학생만) → ③ 플랫폼 선택 → ④ 정보 입력 → ⑤ 제출 → ⑥ 완료</p>
+
+    <div style="margin-bottom:20px;">
+      <span class="badge">선생님 흐름</span>
+      <div class="flow" style="margin-top:10px;">
+        <div class="flow-box teacher">① 선생님 선택</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box teacher">② 오르조/체리 선택</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box teacher">③ 이름·아이디·비밀번호 입력</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box end">④ 완료 화면</div>
+      </div>
+    </div>
+
+    <div>
+      <span class="badge green">학생 흐름</span>
+      <div class="flow" style="margin-top:10px;">
+        <div class="flow-box student">① 학생 선택</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box student">② 학년 선택<br><span style="font-size:11px; font-weight:400;">(1·2·3학년)</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box student">③ 오르조/체리 선택<br><span style="font-size:11px; font-weight:400; color:#e74c3c;">체리: 1학년만 활성화</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box student">④ 정보 입력</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box end">⑤ 완료 화면</div>
+      </div>
+    </div>
+
+    <div class="rule-box red" style="margin-top:16px;">
+      ⚠️ <strong>체리스쿨 제한:</strong> 학생이 2학년 또는 3학년을 선택하면 체리스쿨 버튼이 비활성화되며 <strong>「1학년만 가입 가능합니다」</strong> 안내 문구가 표시됩니다.
+    </div>
+  </div>
+
+  <!-- 3. 입력 항목 -->
+  <div class="section">
+    <div class="section-title">✏️ 입력 항목 상세</div>
+
+    <div class="card-grid">
+
+      <!-- 오르조 선생님 -->
+      <div class="card">
+        <div class="card-title orjo">오르조 — 선생님</div>
+        <ul>
+          <li><span class="dot"></span> 이름 (직접 입력)</li>
+          <li><span class="dot"></span> 아이디 (영문+숫자)</li>
+          <li><span class="dot auto"></span> 이메일: 아이디 + @nsgch.kr (자동)</li>
+          <li><span class="dot"></span> 비밀번호 (영문+숫자, <strong>6자리 이상</strong>)</li>
+        </ul>
+      </div>
+
+      <!-- 오르조 학생 -->
+      <div class="card">
+        <div class="card-title orjo">오르조 — 학생</div>
+        <ul>
+          <li><span class="dot fixed"></span> 학년 (앞 단계에서 선택됨)</li>
+          <li><span class="dot"></span> 이름 (직접 입력)</li>
+          <li><span class="dot"></span> 아이디 (영문+숫자)</li>
+          <li><span class="dot auto"></span> 이메일: 아이디 + @nsgch.kr (자동)</li>
+          <li><span class="dot"></span> 비밀번호 (영문+숫자, <strong>6자리 이상</strong>)</li>
+        </ul>
+      </div>
+
+      <!-- 체리 선생님 -->
+      <div class="card">
+        <div class="card-title cherry">체리스쿨 — 선생님</div>
+        <ul>
+          <li><span class="dot"></span> 이름 (직접 입력)</li>
+          <li><span class="dot"></span> 아이디 (영문+숫자)</li>
+          <li><span class="dot auto"></span> 이메일: 아이디 + @nsgch.kr (자동)</li>
+          <li><span class="dot"></span> 비밀번호 (영문+숫자, <strong>4자리 이상</strong>)</li>
+        </ul>
+      </div>
+
+      <!-- 체리 학생 -->
+      <div class="card">
+        <div class="card-title cherry">체리스쿨 — 학생 (1학년 전용)</div>
+        <ul>
+          <li><span class="dot fixed"></span> 학년: 1학년 고정</li>
+          <li><span class="dot"></span> 반 선택 (1~5반)</li>
+          <li><span class="dot"></span> 번호 선택 (1~20번)</li>
+          <li><span class="dot auto"></span> 학번: 자동 계산 (예: 1반 5번 → 10105)</li>
+          <li><span class="dot"></span> 이름 (직접 입력)</li>
+          <li><span class="dot"></span> 아이디 (영문+숫자)</li>
+          <li><span class="dot auto"></span> 이메일: 아이디 + @nsgch.kr (자동)</li>
+          <li><span class="dot"></span> 비밀번호 (영문+숫자, <strong>4자리 이상</strong>)</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div style="margin-top:14px; font-size:12px; color:#7f8c8d;">
+      <span style="display:inline-flex;align-items:center;gap:4px;margin-right:16px;"><span class="dot" style="display:inline-block"></span> 직접 입력</span>
+      <span style="display:inline-flex;align-items:center;gap:4px;margin-right:16px;"><span class="dot auto" style="display:inline-block"></span> 자동 생성</span>
+      <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot fixed" style="display:inline-block"></span> 앞 단계에서 이미 선택됨</span>
+    </div>
+  </div>
+
+  <!-- 4. 유효성 검사 -->
+  <div class="section">
+    <div class="section-title">✅ 유효성 검사 규칙</div>
+
+    <table>
+      <tr><th>항목</th><th>규칙</th><th>위반 시 안내 문구</th></tr>
+      <tr>
+        <td>아이디</td>
+        <td>영문(a-z, A-Z)과 숫자(0-9)만 허용</td>
+        <td>아이디는 영문과 숫자만 입력할 수 있습니다.</td>
+      </tr>
+      <tr>
+        <td>비밀번호 (오르조)</td>
+        <td>영문+숫자만, <strong>6자리 이상</strong></td>
+        <td>비밀번호는 영문·숫자 6자리 이상으로 만들어야 합니다.</td>
+      </tr>
+      <tr>
+        <td>비밀번호 (체리)</td>
+        <td>영문+숫자만, <strong>4자리 이상</strong></td>
+        <td>비밀번호는 영문·숫자 4자리 이상으로 만들어야 합니다.</td>
+      </tr>
+      <tr>
+        <td>체리스쿨 학년</td>
+        <td>1학년만 선택 가능</td>
+        <td>체리스쿨은 1학년만 가입 가능합니다.</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 5. 중복 처리 -->
+  <div class="section">
+    <div class="section-title">🔁 중복 제출 처리 방식</div>
+
+    <table>
+      <tr><th>구분</th><th>중복 판단 기준</th><th>처리 방법</th></tr>
+      <tr>
+        <td>오르조 — 학생</td>
+        <td><strong>이름 + 학년</strong> 조합이 이미 존재</td>
+        <td rowspan="3">
+          팝업 창으로 <strong>「이미 등록된 정보가 있습니다. 수정하시겠습니까?」</strong> 물어봄<br>
+          <span class="note">→ 수정 선택 시: 기존 행을 새 내용으로 덮어씀</span><br>
+          <span class="note">→ 취소 선택 시: 입력 화면으로 돌아감</span>
+        </td>
+      </tr>
+      <tr>
+        <td>오르조 — 선생님</td>
+        <td><strong>이름</strong>이 이미 존재</td>
+      </tr>
+      <tr>
+        <td>체리 — 학생</td>
+        <td><strong>학년 + 반 + 번호</strong> 조합이 이미 존재</td>
+      </tr>
+      <tr>
+        <td>체리 — 선생님</td>
+        <td><strong>이름</strong>이 이미 존재</td>
+        <td>위와 동일</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 6. 구글 시트 구조 -->
+  <div class="section">
+    <div class="section-title">📊 구글 시트 저장 구조</div>
+
+    <p style="font-weight:700; margin-bottom:10px; color:#3498db;">오르조 탭</p>
+    <table>
+      <tr><th>A열: type</th><th>B열: grade</th><th>C열: name</th><th>D열: email</th><th>E열: password(6자리이상)</th></tr>
+      <tr><td>선생님</td><td>(없음)</td><td>김선생</td><td>abc@nsgch.kr</td><td>pass12</td></tr>
+      <tr><td>학생</td><td>1학년</td><td>김학생</td><td>student1@nsgch.kr</td><td>pass123456</td></tr>
+    </table>
+
+    <p style="font-weight:700; margin-top:20px; margin-bottom:10px; color:#e74c3c;">체리 탭</p>
+    <table>
+      <tr><th>A열</th><th>B열</th><th>C열</th><th>D열</th><th>E열</th><th>F열</th><th>G열</th></tr>
+      <tr><td>학교명</td><td colspan="6">(비워둠)</td></tr>
+      <tr><td>패스만료기한</td><td>2026-00-00</td><td colspan="5"></td></tr>
+      <tr><td colspan="7" style="color:#95a5a6; font-style:italic;">(빈 행)</td></tr>
+      <tr><td><strong>구분</strong></td><td><strong>학년</strong></td><td><strong>반</strong></td><td><strong>학번</strong></td><td><strong>성명</strong></td><td><strong>아이디(email)</strong></td><td><strong>비밀번호</strong></td></tr>
+      <tr><td>선생님</td><td>(없음)</td><td>(없음)</td><td>(없음)</td><td>김선생</td><td>abc@nsgch.kr</td><td>pass1</td></tr>
+      <tr><td>학생</td><td>1</td><td>1</td><td>10105</td><td>김학생</td><td>student1@nsgch.kr</td><td>pass1</td></tr>
+    </table>
+    <p class="note" style="margin-top:8px;">* 학번 계산 예시: 1학년 1반 5번 → 1×10000 + 1×100 + 5 = <strong>10105</strong></p>
+  </div>
+
+  <!-- 7. 완료 화면 -->
+  <div class="section">
+    <div class="section-title">🎉 완료 화면</div>
+    <div class="rule-box green">
+      제출이 완료되면 아래 내용을 화면에 표시합니다.<br><br>
+      ✔ <strong>등록 완료 메시지</strong><br>
+      ✔ <strong>본인이 입력한 정보 요약</strong> (이름, 이메일, 비밀번호 포함)<br><br>
+      📌 학생들이 이 화면을 보고 자신의 아이디와 비밀번호를 기억·메모할 수 있습니다.<br>
+      📌 완료 화면에서 더 이상 버튼이 없으므로, 다음 학생은 링크를 새로 열어야 합니다.
+    </div>
+  </div>
+
+  <!-- 8. 파일 구성 -->
+  <div class="section">
+    <div class="section-title">🗂️ 앱스크립트 파일 구성</div>
+
+    <div class="file-tree">
+      <div><span class="folder">📁 Google Apps Script 프로젝트</span></div>
+      <div>&nbsp;&nbsp;├── <span class="file">Code.gs</span> &nbsp;<span class="comment">← 핵심 로직 (데이터 저장, 중복 체크, 시트 쓰기)</span></div>
+      <div>&nbsp;&nbsp;└── <span class="file">index.html</span> &nbsp;<span class="comment">← 학생이 보는 웹 화면 (입력 폼)</span></div>
+    </div>
+
+    <table style="margin-top:16px;">
+      <tr><th>파일</th><th>역할</th></tr>
+      <tr>
+        <td><strong>Code.gs</strong></td>
+        <td>
+          - 웹앱 실행 함수 (doGet)<br>
+          - 폼 데이터 수신 및 처리 (doPost)<br>
+          - 중복 여부 확인 함수<br>
+          - 구글 시트에 데이터 쓰기/덮어쓰기 함수
+        </td>
+      </tr>
+      <tr>
+        <td><strong>index.html</strong></td>
+        <td>
+          - 선생님/학생 선택 화면<br>
+          - 학년 선택 화면 (학생 전용)<br>
+          - 플랫폼 선택 화면 (체리 비활성화 처리 포함)<br>
+          - 정보 입력 폼 화면<br>
+          - 완료 화면
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 9. 배포 절차 -->
+  <div class="section">
+    <div class="section-title">🚀 배포 절차 (제작 완료 후 선생님이 할 일)</div>
+    <div class="step-list">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-text">구글 계정으로 로그인 후 <strong>script.google.com</strong> 접속</div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-text">새 프로젝트 생성 → 제공된 코드 붙여넣기</div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-text">코드 내 <span class="highlight">스프레드시트 ID</span> 값을 실제 구글 시트 ID로 교체</div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">4</div>
+        <div class="step-text">배포 → 웹 앱으로 배포 → 액세스 권한: <strong>「모든 사용자」</strong> 선택</div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">5</div>
+        <div class="step-text">생성된 <span class="highlight">링크 URL</span>을 학생들에게 공유</div>
+      </div>
+    </div>
+    <div class="rule-box blue" style="margin-top:12px;">
+      💡 구글 시트 <strong>「오르조와 체리 조사」</strong>는 배포 전에 미리 만들어 두어야 하며, 제작된 코드에 해당 시트의 ID를 입력해 드릴 예정입니다.
+    </div>
+  </div>
+
+  <!-- 확인 요청 -->
+  <div class="section" style="border: 2px solid #3498db;">
+    <div class="section-title">📬 검토 요청</div>
+    <p style="font-size:14px; line-height:1.8;">
+      위 계획서를 검토해 주세요. 수정·추가할 내용이 있으면 말씀해 주시면 반영하겠습니다.<br>
+      이상이 없으시면 <strong>「작성해줘」</strong> 라고 하시면 실제 코드를 바로 제작하겠습니다.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>구글 앱스크립트로 명단 수집 자동화하기</title>
+<style>
+  :root {
+    --blue: #2563eb;
+    --blue-light: #eff6ff;
+    --blue-mid: #dbeafe;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --slate: #1e293b;
+    --slate-mid: #475569;
+    --slate-light: #94a3b8;
+    --border: #e2e8f0;
+    --bg: #f8fafc;
+    --white: #ffffff;
+    --red: #dc2626;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+    background: var(--bg);
+    color: var(--slate);
+    line-height: 1.7;
+  }
+
+  /* ── 헤더 ── */
+  header {
+    background: var(--slate);
+    color: white;
+    padding: 56px 24px 48px;
+    text-align: center;
+  }
+  .header-tag {
+    display: inline-block;
+    background: var(--blue);
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-size: clamp(22px, 4vw, 34px);
+    font-weight: 800;
+    line-height: 1.3;
+    margin-bottom: 14px;
+  }
+  header p {
+    font-size: 15px;
+    color: #94a3b8;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* ── 네비 ── */
+  nav {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .nav-inner {
+    max-width: 800px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 16px;
+    overflow-x: auto;
+  }
+  .nav-inner a {
+    display: block;
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate-mid);
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .nav-inner a:hover { color: var(--blue); border-color: var(--blue); }
+  .nav-inner .maker-btn {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate-mid);
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .nav-inner .maker-btn:hover { background: var(--bg); color: var(--slate); }
+
+  /* ── 본문 레이아웃 ── */
+  main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 48px 20px 80px;
+  }
+
+  section { margin-bottom: 56px; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+  .section-title {
+    font-size: clamp(18px, 3vw, 24px);
+    font-weight: 800;
+    color: var(--slate);
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  /* ── 개요 카드 ── */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .overview-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .overview-card .icon { font-size: 28px; margin-bottom: 10px; }
+  .overview-card h3 { font-size: 14px; font-weight: 700; color: var(--slate); margin-bottom: 6px; }
+  .overview-card p { font-size: 13px; color: var(--slate-mid); line-height: 1.6; }
+
+  /* ── 문제 배경 ── */
+  .problem-box {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-left: 4px solid #f97316;
+    border-radius: 0 10px 10px 0;
+    padding: 18px 20px;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 16px;
+  }
+  .problem-box strong { color: #c2410c; }
+
+  /* ── 대화 과정 단계 ── */
+  .step-list { display: flex; flex-direction: column; gap: 0; }
+  .step-item {
+    display: flex;
+    gap: 0;
+    position: relative;
+  }
+  .step-item::before {
+    content: '';
+    position: absolute;
+    left: 19px;
+    top: 40px;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+  .step-item:last-child::before { display: none; }
+  .step-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-right: 20px;
+    flex-shrink: 0;
+  }
+  .step-num {
+    width: 40px;
+    height: 40px;
+    background: var(--blue);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .step-body {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    flex: 1;
+  }
+  .step-body h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 8px;
+  }
+  .step-body p {
+    font-size: 13px;
+    color: var(--slate-mid);
+    line-height: 1.7;
+    margin-bottom: 10px;
+  }
+  .step-body p:last-child { margin-bottom: 0; }
+
+  /* 질문 예시 버블 */
+  .q-bubble {
+    background: var(--blue-light);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #1e40af;
+    margin-bottom: 6px;
+    line-height: 1.6;
+  }
+  .q-bubble:last-child { margin-bottom: 0; }
+  .q-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--blue);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  /* ── 기능 소개 ── */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .feature-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .feature-card .f-icon { font-size: 22px; margin-bottom: 8px; }
+  .feature-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 5px; color: var(--slate); }
+  .feature-card p { font-size: 12px; color: var(--slate-mid); line-height: 1.6; }
+
+  /* ── 코드 공개 ── */
+  .code-toggle {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .code-toggle-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    background: white;
+    border: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+  }
+  .code-toggle-header:hover { background: var(--bg); }
+  .code-toggle-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--slate);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .code-toggle-title .ctag {
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--slate);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .code-toggle-arrow {
+    font-size: 12px;
+    color: var(--slate-light);
+    transition: transform 0.2s;
+  }
+  .code-toggle-arrow.open { transform: rotate(180deg); }
+  .code-body {
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+  .code-body.open { display: block; }
+  .code-desc {
+    padding: 14px 20px;
+    font-size: 13px;
+    color: var(--slate-mid);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 20px 22px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    overflow-x: auto;
+    font-family: 'Consolas', 'D2Coding', monospace;
+    white-space: pre;
+  }
+  .copy-btn {
+    display: block;
+    width: 100%;
+    background: #1e293b;
+    color: #94a3b8;
+    border: none;
+    padding: 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s;
+  }
+  .copy-btn:hover { background: #334155; color: white; }
+
+  /* ── 배포 단계 ── */
+  .deploy-steps { display: flex; flex-direction: column; gap: 12px; }
+  .deploy-step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .deploy-num {
+    width: 32px;
+    height: 32px;
+    background: var(--green);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .deploy-step h4 { font-size: 14px; font-weight: 700; color: var(--slate); margin-bottom: 4px; }
+  .deploy-step p { font-size: 13px; color: var(--slate-mid); line-height: 1.6; }
+  .deploy-step code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+    font-family: 'Consolas', monospace;
+    color: var(--red);
+  }
+
+  /* ── 활용 팁 ── */
+  .tip-list { display: flex; flex-direction: column; gap: 10px; }
+  .tip-item {
+    background: var(--green-light);
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #166534;
+    line-height: 1.7;
+    display: flex;
+    gap: 10px;
+  }
+  .tip-item .tip-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── 푸터 ── */
+  footer {
+    background: var(--slate);
+    color: #94a3b8;
+    text-align: center;
+    padding: 28px 20px;
+    font-size: 13px;
+    line-height: 2;
+  }
+  footer strong { color: white; }
+  footer .maker-btn-footer {
+    background: none;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 4px 12px;
+    color: #94a3b8;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  footer .maker-btn-footer:hover { border-color: white; color: white; }
+
+  /* ── 만든이 모달 ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white;
+    border-radius: 16px;
+    padding: 36px 28px 28px;
+    width: 300px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: var(--slate-light);
+    cursor: pointer;
+    line-height: 1;
+  }
+  .maker-icon { font-size: 48px; margin-bottom: 12px; }
+  .modal-box h3 { font-size: 20px; font-weight: 800; color: var(--slate); margin-bottom: 4px; }
+  .maker-school { font-size: 13px; color: var(--slate-mid); margin-bottom: 16px; }
+  .maker-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 18px; }
+  .maker-tag {
+    background: var(--blue-light);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .maker-note { font-size: 12px; color: var(--slate-light); line-height: 1.6; }
+
+  /* ── 실제 대화 ── */
+  .chat-callout {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 14px;
+    padding: 20px 22px 22px;
+    margin-bottom: 28px;
+  }
+  .chat-callout-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #b45309;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+  }
+  .chat-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 32px 0 18px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--slate-mid);
+  }
+  .chat-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .chat-turn { margin-bottom: 16px; }
+  .chat-turn:last-child { margin-bottom: 0; }
+  .chat-sender {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    margin-bottom: 6px;
+  }
+  .chat-sender.user { color: var(--slate); }
+  .chat-sender.ai { color: var(--blue); }
+  .chat-bubble-text {
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    line-height: 1.85;
+  }
+  .chat-bubble-text.user {
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    color: var(--slate);
+  }
+  .chat-bubble-text.ai {
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    color: #1e3a8a;
+  }
+  .chat-bubble-text.ai strong { color: #1d4ed8; }
+  .chat-meta-note {
+    font-size: 12.5px;
+    color: var(--slate-light);
+    font-style: italic;
+    margin-top: 10px;
+    padding-left: 2px;
+  }
+
+  /* ── 계획서 보기 카드 ── */
+  .plan-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 26px;
+    text-align: center;
+  }
+  .plan-card .icon { font-size: 36px; margin-bottom: 12px; }
+  .plan-card h3 { font-size: 17px; font-weight: 800; color: var(--slate); margin-bottom: 8px; }
+  .plan-card p { font-size: 13.5px; color: var(--slate-mid); margin-bottom: 20px; line-height: 1.7; }
+  .plan-card a.plan-btn {
+    display: inline-block;
+    background: var(--blue);
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 28px;
+    border-radius: 8px;
+    transition: background 0.2s;
+  }
+  .plan-card a.plan-btn:hover { background: #1d4ed8; }
+  .plan-card .plan-note { font-size: 12px; color: var(--slate-light); margin-top: 14px; }
+  .chat-toggle-content { padding: 18px 20px; }
+  .chat-toggle .code-toggle-title { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<header>
+  <div class="header-tag">교사 AI 활용 사례</div>
+  <h1>구글 앱스크립트로<br>학생 명단 수집 자동화하기</h1>
+  <p>코딩을 몰라도 AI와 대화만으로 실무 도구를 만든 과정을 소개합니다.</p>
+</header>
+
+<!-- 네비게이션 -->
+<nav>
+  <div class="nav-inner">
+    <a href="#overview">개요</a>
+    <a href="#background">배경</a>
+    <a href="#process">제작 과정</a>
+    <a href="#conversation">실제 대화</a>
+    <a href="#plan">계획서</a>
+    <a href="#features">기능 소개</a>
+    <a href="#code">코드 공개</a>
+    <a href="#deploy">배포 방법</a>
+    <a href="#tips">활용 팁</a>
+    <button class="maker-btn" onclick="document.getElementById('makerModal').classList.add('open')">만든이</button>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 1. 개요 -->
+  <section id="overview">
+    <div class="section-label">Overview</div>
+    <div class="section-title">이게 뭔가요?</div>
+    <div class="overview-grid">
+      <div class="overview-card">
+        <div class="icon">📋</div>
+        <h3>자동 명단 수집</h3>
+        <p>학생이 링크를 열어 정보를 입력하면 구글 시트에 자동으로 저장됩니다.</p>
+      </div>
+      <div class="overview-card">
+        <div class="icon">🔗</div>
+        <h3>링크 하나로 끝</h3>
+        <p>로그인 없이 링크만 공유하면 어떤 기기에서도 입력이 가능합니다.</p>
+      </div>
+      <div class="overview-card">
+        <div class="icon">🤖</div>
+        <h3>AI와 대화로 제작</h3>
+        <p>코드를 한 줄도 직접 작성하지 않았습니다. Claude AI와의 대화만으로 완성했습니다.</p>
+      </div>
+    </div>
+    <div class="problem-box">
+      <strong>핵심 메시지:</strong> "뭘 만들지는 내가 정하고, 어떻게 만들지는 AI가 알아낸다."<br>
+      교사가 해야 할 일은 자신의 문제를 명확하게 설명하는 것뿐입니다.
+    </div>
+  </section>
+
+  <!-- 2. 배경 -->
+  <section id="background">
+    <div class="section-label">Background</div>
+    <div class="section-title">왜 만들었나요?</div>
+    <div class="problem-box">
+      학습지원 플랫폼(오르조, 체리스쿨) 2곳에 학생을 일괄 등록하려면<br>
+      업체에 <strong>특정 양식의 엑셀 파일</strong>을 제출해야 했습니다.<br><br>
+      기존 방법: 종이 또는 메신저로 정보 수집 → 교사가 직접 엑셀에 입력<br>
+      <strong>문제점: 오타, 누락, 반복 작업, 시간 낭비</strong>
+    </div>
+    <div class="problem-box" style="background:#eff6ff; border-color:#bfdbfe; border-left-color:#2563eb;">
+      <strong style="color:#1d4ed8;">해결 방향:</strong> 학생이 직접 입력하면 구글 시트에 자동으로 쌓이고,<br>
+      그 시트를 엑셀로 그대로 복사·붙여넣기만 하면 끝나는 구조를 만들자.
+    </div>
+  </section>
+
+  <!-- 3. 제작 과정 -->
+  <section id="process">
+    <div class="section-label">Process</div>
+    <div class="section-title">AI와 어떻게 대화했나요?</div>
+
+    <div class="step-list">
+
+      <div class="step-item">
+        <div class="step-left"><div class="step-num">1</div></div>
+        <div class="step-body">
+          <h3>목적 설명 → AI가 질문</h3>
+          <p>먼저 하고 싶은 것을 말로 설명했습니다. 그러면 AI가 구체화를 위해 필요한 질문들을 먼저 해줍니다. 이 단계에서 약 <strong>28개의 질문</strong>을 주고받으며 요구사항을 명확히 했습니다.</p>
+          <div class="q-label">실제 질문 예시</div>
+          <div class="q-bubble">두 파일(오르조/체리)의 차이는 무엇인가요? 학생이 어느 파일에 들어갈지는 어떻게 결정되나요?</div>
+          <div class="q-bubble">중복 제출 시 어떻게 처리할까요? 막아야 하나요, 그냥 추가하나요?</div>
+          <div class="q-bubble">체리스쿨은 1학년 학생만 대상이라고 하셨는데, 2·3학년이 선택하면 어떻게 할까요?</div>
+        </div>
+      </div>
+
+      <div class="step-item">
+        <div class="step-left"><div class="step-num">2</div></div>
+        <div class="step-body">
+          <h3>엑셀 파일 구조 자동 분석</h3>
+          <p>업체에서 받은 엑셀 양식 파일을 AI가 직접 열어서 컬럼 구조를 파악했습니다. 어떤 순서로 어떤 데이터가 들어가야 하는지를 코드가 자동으로 반영했습니다.</p>
+          <div class="q-bubble" style="background:#f0fdf4; border-color:#16a34a; color:#166534;">
+            오르조: type | grade | name | email | password<br>
+            체리: 구분 | 학년 | 반 | 학번 | 성명 | 아이디(email) | 비밀번호
+          </div>
+        </div>
+      </div>
+
+      <div class="step-item">
+        <div class="step-left"><div class="step-num">3</div></div>
+        <div class="step-body">
+          <h3>계획서 검토 → 코드 제작</h3>
+          <p>AI가 코드를 짜기 전에 HTML 계획서를 먼저 보여줬습니다. 화면 흐름, 입력 항목, 중복 처리 방식 등을 눈으로 확인하고 승인한 뒤 코드를 제작했습니다.</p>
+          <p>코드는 <strong>Code.gs(서버)</strong>와 <strong>index.html(화면)</strong> 두 파일로 구성됩니다.</p>
+        </div>
+      </div>
+
+      <div class="step-item">
+        <div class="step-left"><div class="step-num">4</div></div>
+        <div class="step-body">
+          <h3>불필요한 단계 제거</h3>
+          <p>처음에는 배포 전 별도 초기화 함수를 실행해야 했습니다. "왜 이게 필요한가요?"라고 묻자 AI가 이를 자동화하도록 코드를 수정했습니다.</p>
+          <p>이처럼 <strong>이해 안 되는 부분은 그냥 따라하지 말고 이유를 물어보는 것</strong>이 핵심입니다.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 3-1. 실제 대화 -->
+  <section id="conversation">
+    <div class="section-label">Real Conversation</div>
+    <div class="section-title">실제로 어떤 대화를 나눴나요?</div>
+    <p style="font-size:14px; color:var(--slate-mid); margin-bottom:20px;">위 과정은 요약입니다. 아래는 실제로 주고받은 대화를 <strong>그대로</strong> 옮긴 것입니다. AI가 시키는 대로만 따라가지 않고, 이해 안 되는 부분을 직접 되물었던 순간부터 보여드립니다.</p>
+
+    <!-- 하이라이트: 두 개의 "왜?" 질문 (기본값: 펼침) -->
+    <div class="chat-callout">
+      <div class="chat-callout-label">👉 제가 먼저 "왜?"라고 되물었던 순간 — 각 질문을 클릭해 AI 답변을 확인하세요</div>
+
+      <div class="code-toggle" style="margin-bottom:10px;">
+        <button class="code-toggle-header" onclick="toggleCode('callout-q1')" style="background:#fffbeb; border-color:#fde68a;">
+          <span class="code-toggle-title">
+            <span class="ctag" style="background:#92400e; color:white;">🙋 질문</span>
+            이전에 만들 때는 스프레드시트 아이디 복사가 불필요했는데, 이번엔 왜 필요한가?
+          </span>
+          <span class="code-toggle-arrow open" id="arrow-callout-q1">▼</span>
+        </button>
+        <div class="code-body open" id="callout-q1">
+          <div class="chat-toggle-content">
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender ai">🤖 Claude AI</div>
+              <div class="chat-bubble-text ai">좋은 지적입니다. 이전에는 스프레드시트 <strong>안에서</strong> 앱스크립트를 열었기 때문에 ID가 필요 없었습니다. 지금 코드는 script.google.com에서 독립적으로 만드는 방식으로 작성해서 ID가 필요합니다.<br><br>스프레드시트 내부에서 여는 방식으로 바꾸겠습니다. 그러면 ID 입력이 불필요합니다.<br><br>Code.gs 첫 부분만 수정합니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-toggle">
+        <button class="code-toggle-header" onclick="toggleCode('callout-q2')" style="background:#fffbeb; border-color:#fde68a;">
+          <span class="code-toggle-title">
+            <span class="ctag" style="background:#92400e; color:white;">🙋 질문</span>
+            4단계는 왜 필요한 것인가?
+          </span>
+          <span class="code-toggle-arrow open" id="arrow-callout-q2">▼</span>
+        </button>
+        <div class="code-body open" id="callout-q2">
+          <div class="chat-toggle-content">
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender ai">🤖 Claude AI</div>
+              <div class="chat-bubble-text ai">좋은 질문입니다. 사실 불필요합니다. 첫 제출 시 코드가 자동으로 시트 구조를 만들도록 바꾸면 4단계를 없앨 수 있습니다.<br><br>Code.gs를 수정합니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 전체 흐름: 6개 토글 (기본값: 접힘) -->
+    <div style="margin-top:28px;">
+      <div class="chat-divider" style="margin-bottom:14px;">처음 요청부터 계획서 승인까지 — 원하는 항목을 클릭해 펼쳐보세요</div>
+
+      <div class="code-toggle" style="margin-bottom:8px;">
+        <button class="code-toggle-header" onclick="toggleCode('chat-e1')">
+          <span class="code-toggle-title">
+            <span class="ctag">① 처음 요청</span>
+            구글 앱스크립트로 학생 명단 수집 시스템 만들기 — AI의 첫 질문 5개
+          </span>
+          <span class="code-toggle-arrow" id="arrow-chat-e1">▼</span>
+        </button>
+        <div class="code-body" id="chat-e1">
+          <div class="chat-toggle-content">
+            <div class="chat-turn">
+              <div class="chat-sender user">🙋 장동욱 선생님</div>
+              <div class="chat-bubble-text user">구글 앱스크립트로 조사를 하고자 한다.<br>조사의 목적은 선생님과 학생 아이디와 비밀번호를 수집하여 학생들을 일괄적으로 학습지원 프로그램에 가입시키고자 한다.<br>그래서 cherry_class 폴더 내의 오르조_명단등록시트_(공란).xlsx 와 체리_명단등록시트_(공란).xlsx 을 완성시키고자 하는 것이다.<br>학생들이 구글 앱스크립트를 통해 학년, 반, 번호, 이름, 사용할 아이디, 사용할 비밀번호를 입력하면<br>폴더 내의 .xlsx 를 위에 적은 내용에 따라 입력되는 것을 원한다.<br>그럼 생각을 구체화하기 위한 질문부터 하라.</div>
+            </div>
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender ai">🤖 Claude AI</div>
+              <div class="chat-bubble-text ai">확인했습니다. 구체화를 위한 질문입니다.<br><br><strong>1. 입력 방식</strong><br>학생들이 어디서 입력하나요? 구글 폼(Form)으로 받을 것인지, 웹앱(Apps Script로 만든 웹페이지)으로 직접 입력할 것인지<br><br><strong>2. 두 파일의 차이</strong><br>오르조와 체리는 서로 다른 학습 플랫폼인가요? 학생이 어느 파일에 들어갈지는 어떻게 결정되나요?<br><br><strong>3. 파일 형식</strong><br>현재 파일이 .xlsx인데, Apps Script는 구글 시트와 직접 연동됩니다. 최종 결과물이 반드시 .xlsx여야 하나요, 아니면 구글 시트도 괜찮나요?<br><br><strong>4. 선생님 정보</strong><br>선생님 아이디/비밀번호도 같은 시트에 같이 들어가나요, 아니면 별도 처리인가요?<br><br><strong>5. 파일 내 컬럼 구조</strong><br>현재 두 .xlsx 파일 안에 어떤 컬럼이 미리 잡혀 있는지 아시나요? 파일을 열어서 확인하셨나요?</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-toggle" style="margin-bottom:8px;">
+        <button class="code-toggle-header" onclick="toggleCode('chat-e2')">
+          <span class="code-toggle-title">
+            <span class="ctag">② 답변 전달</span>
+            선생님의 첫 답변 — AI의 추가 질문 5개 (파일 구조 확인)
+          </span>
+          <span class="code-toggle-arrow" id="arrow-chat-e2">▼</span>
+        </button>
+        <div class="code-body" id="chat-e2">
+          <div class="chat-toggle-content">
+            <div class="chat-turn">
+              <div class="chat-sender user">🙋 장동욱 선생님</div>
+              <div class="chat-bubble-text user">1. 앱스크립트에서 입력한다.<br>2. 다른 플랫폼이며 선생님과 학생이 직접 선택하게 하라.<br>3. 내가 업체에 넘겨줄 파일은 .xlsx인데 구글 시트에 입력된 것을 복사 붙여넣기하려고 한다. 그러니 구글 시트의 양식이 .xlsx와 똑같아야 한다.<br>4. 선생님 정보도 같은 시트에 들어간다.<br>5. 네가 파일을 열어서 확인하라.<br><br>아직 작성하지 말고 더 질문하라.</div>
+            </div>
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender ai">🤖 Claude AI</div>
+              <div class="chat-bubble-text ai">구조를 확인했습니다. 두 파일이 컬럼 구성이 다르네요. 추가 질문입니다.<br><br><strong>Q1. 학번(체리 파일)</strong><br>예시값이 10101인데, 이게 "1학년 1반 01번"을 합친 숫자인가요? 학생이 학년+반+번호를 입력하면 자동으로 합쳐지면 되나요?<br><br><strong>Q2. 오르조 파일의 grade</strong><br>예시가 "1학년" 텍스트인데, 학년만 있고 반·번호는 없나요?<br><br><strong>Q3. 학교명과 패스만료기한(체리)</strong><br>학교명은 고정값인가요? 패스만료기한은 누가 언제 입력하나요?<br><br><strong>Q4. 이메일 아이디 형식</strong><br>학생이 직접 자유롭게 입력하나요, 아니면 규칙이 있나요?<br><br><strong>Q5. 앱 접근 방식</strong><br>학생들이 링크를 열어서 웹페이지 형태로 입력하는 건가요?</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-toggle" style="margin-bottom:8px;">
+        <button class="code-toggle-header" onclick="toggleCode('chat-e3')">
+          <span class="code-toggle-title">
+            <span class="ctag">③ 구조 확인</span>
+            파일 구조 및 학번·이메일 형식 최종 답변
+          </span>
+          <span class="code-toggle-arrow" id="arrow-chat-e3">▼</span>
+        </button>
+        <div class="code-body" id="chat-e3">
+          <div class="chat-toggle-content">
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender user">🙋 장동욱 선생님</div>
+              <div class="chat-bubble-text user">1. 맞다. 자동으로 합쳐지게 하라. 만약 1학년 5반 19번이라면 10519 이렇게 작성되어야 한다.<br>2. 그렇다.<br>3. 수정하지 마라. 업체에서 그렇게 받았다.<br>4. 학생이 아이디를 자유롭게 입력한 것에 메일 주소만 붙여서 작성한다. @nsgch.kr 은 고정 이메일이다.<br>5. 링크를 열어서 웹페이지 형태로 입력하는 것이다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-toggle" style="margin-bottom:8px;">
+        <button class="code-toggle-header" onclick="toggleCode('chat-e4')">
+          <span class="code-toggle-title">
+            <span class="ctag">④ 세부 요청</span>
+            체리 학년 제한·비밀번호 표시 등 추가 요구사항 — AI의 마지막 질문 2개
+          </span>
+          <span class="code-toggle-arrow" id="arrow-chat-e4">▼</span>
+        </button>
+        <div class="code-body" id="chat-e4">
+          <div class="chat-toggle-content">
+            <div class="chat-turn">
+              <div class="chat-sender user">🙋 장동욱 선생님</div>
+              <div class="chat-bubble-text user">1. 선택 버튼을 막고 1학년만 가능합니다. 라는 메세지를 띄워라.<br>2. 비밀번호도 그대로 보여줘라.<br>3. 구글 스프레드 시트 파일 이름은 오르조와 체리 조사 이렇게 하라.<br><br>더 질문하되 질문할 내용이 없으면 구글 앱스크립트 제작 계획서를 나에게 먼저 보여주고 검토받아라.</div>
+            </div>
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender ai">🤖 Claude AI</div>
+              <div class="chat-bubble-text ai">두 가지만 더 확인하겠습니다.<br><br><strong>Q27. 오르조 학생 중복 판단 기준</strong><br>오르조는 반·번호가 없고 학년만 있어요. 학생 중복을 어떤 기준으로 판단할까요? 이름으로만? 이름 + 학년 조합으로?<br><br><strong>Q28. 반·번호 선택 범위</strong><br>체리에서 반과 번호를 선택할 때 최대 몇 반, 최대 몇 번까지 있나요?<br><br>이 두 가지 확인되면 바로 계획서 작성합니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-toggle" style="margin-bottom:8px;">
+        <button class="code-toggle-header" onclick="toggleCode('chat-e5')">
+          <span class="code-toggle-title">
+            <span class="ctag">⑤ 최종 확인</span>
+            중복 기준·반 범위 답변 &amp; 계획서 HTML 요청 — AI의 계획서 완성 보고
+          </span>
+          <span class="code-toggle-arrow" id="arrow-chat-e5">▼</span>
+        </button>
+        <div class="code-body" id="chat-e5">
+          <div class="chat-toggle-content">
+            <div class="chat-turn">
+              <div class="chat-sender user">🙋 장동욱 선생님</div>
+              <div class="chat-bubble-text user">1. 이름과 학년 조합으로 판단하라.<br>2. 반은 5반 번호는 20번이 최대이다.<br>3. 계획서는 HTML로 하여 내가 쉽게 이해할 수 있도록 하라.<br><br>더 질문하라. 없으면 구글 앱스크립트 제작 계획서.HTML을 작성하라</div>
+            </div>
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender ai">🤖 Claude AI</div>
+              <div class="chat-bubble-text ai">계획서를 작성했습니다. cherry_class/제작계획서.html 파일을 브라우저로 열어서 확인해 주세요.<br><br>계획서에 담긴 내용 요약입니다.<br>· 파일: Code.gs + index.html 2개<br>· 시트: 오르조 탭, 체리 탭 (1개 스프레드시트)<br>· 흐름: 구분선택 → 학년선택(학생) → 플랫폼선택 → 입력 → 완료<br>· 체리 제한: 2·3학년 선택 시 체리 버튼 비활성화<br>· 중복 처리: 팝업으로 수정 여부 확인 후 덮어쓰기<br>· 완료 화면: 입력 내용 전체 표시 (비밀번호 포함)<br><br>검토 후 수정할 내용 말씀해 주시거나, 이상 없으시면 「작성해줘」 라고 하시면 바로 코드 제작 들어갑니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-toggle" style="margin-bottom:8px;">
+        <button class="code-toggle-header" onclick="toggleCode('chat-e6')">
+          <span class="code-toggle-title">
+            <span class="ctag">⑥ 승인</span>
+            계획서 검토 후 최종 승인 — 코드 제작 시작
+          </span>
+          <span class="code-toggle-arrow" id="arrow-chat-e6">▼</span>
+        </button>
+        <div class="code-body" id="chat-e6">
+          <div class="chat-toggle-content">
+            <div class="chat-turn" style="margin-bottom:0;">
+              <div class="chat-sender user">🙋 장동욱 선생님</div>
+              <div class="chat-bubble-text user">작성해줘</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-meta-note">→ 참고로 지금 보고 계신 이 소개 페이지조차, "이 과정을 다른 교사에게도 소개하고 싶다"는 한 줄 요청에서 시작된 같은 방식의 대화로 만들어졌습니다.</div>
+  </section>
+
+  <!-- 3-2. 제작 계획서 -->
+  <section id="plan">
+    <div class="section-label">Planning Document</div>
+    <div class="section-title">코드를 짜기 전, 계획서부터 봤습니다</div>
+    <div class="plan-card">
+      <div class="icon">📄</div>
+      <h3>구글 앱스크립트 제작 계획서</h3>
+      <p>AI가 코드를 작성하기 전 만들어 보여준 계획서입니다. 화면 흐름, 입력 항목, 유효성 검사 규칙, 중복 제출 처리 방식, 구글 시트 저장 구조, 배포 절차까지 한눈에 정리되어 있습니다. 이 계획서를 검토하고 "작성해줘"라고 승인한 뒤에야 실제 코드 제작이 시작됐습니다.</p>
+      <a class="plan-btn" href="제작계획서.html" target="_blank">📄 제작 계획서 보기</a>
+      <div class="plan-note">같은 폴더의 제작계획서.html 파일이 새 탭에서 열립니다.</div>
+    </div>
+  </section>
+
+  <!-- 4. 기능 소개 -->
+  <section id="features">
+    <div class="section-label">Features</div>
+    <div class="section-title">어떤 기능이 있나요?</div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="f-icon">👩‍🏫🎒</div>
+        <h4>선생님 / 학생 구분 입력</h4>
+        <p>선택에 따라 입력 항목이 달라집니다. 선생님은 이름·아이디·비밀번호, 학생은 학년·반·번호 등 추가 항목이 표시됩니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="f-icon">📚🍒</div>
+        <h4>플랫폼 선택 (오르조 / 체리스쿨)</h4>
+        <p>제출하면 해당 플랫폼의 시트 탭에 자동으로 저장됩니다. 체리스쿨은 1학년만 선택 가능하며 2·3학년은 버튼이 비활성화됩니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="f-icon">🔢</div>
+        <h4>학번 자동 계산</h4>
+        <p>반과 번호를 선택하면 학번이 자동으로 계산됩니다.<br>예: 1반 5번 → 10105</p>
+      </div>
+      <div class="feature-card">
+        <div class="f-icon">⚠️</div>
+        <h4>중복 제출 방지</h4>
+        <p>이미 등록된 정보가 있으면 팝업이 뜨고 수정 여부를 묻습니다. 수정 선택 시 기존 데이터를 덮어씁니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="f-icon">✅</div>
+        <h4>입력 유효성 검사</h4>
+        <p>아이디·비밀번호는 영문+숫자만 허용합니다. 비밀번호 최소 자리수도 플랫폼별로 다르게 안내합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="f-icon">📋</div>
+        <h4>완료 후 정보 확인</h4>
+        <p>등록 완료 후 자신이 입력한 내용을 화면에 보여줍니다. 학생들이 아이디와 비밀번호를 기억할 수 있습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 코드 공개 -->
+  <section id="code">
+    <div class="section-label">Source Code</div>
+    <div class="section-title">코드 공개</div>
+    <p style="font-size:14px; color:var(--slate-mid); margin-bottom:20px;">코드를 보고 싶으신 분은 아래 버튼을 클릭하세요. 그대로 복사하여 사용하실 수 있습니다.</p>
+
+    <!-- Code.gs -->
+    <div class="code-toggle">
+      <button class="code-toggle-header" onclick="toggleCode('code-gs')">
+        <span class="code-toggle-title">
+          <span class="ctag">GS</span>
+          Code.gs — 서버 로직 (데이터 저장, 중복 체크)
+        </span>
+        <span class="code-toggle-arrow" id="arrow-code-gs">▼</span>
+      </button>
+      <div class="code-body" id="code-gs">
+        <div class="code-desc">구글 앱스크립트의 서버 쪽 코드입니다. 폼 데이터를 받아 구글 시트에 저장하고, 중복을 확인하며, 시트가 없으면 자동으로 생성합니다.</div>
+        <pre id="gs-code">var ORJO_SHEET_NAME = '오르조';
+var CHERRY_SHEET_NAME = '체리';
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('학습 플랫폼 명단 등록')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function submitData(formData) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetName = formData.platform === 'orjo' ? ORJO_SHEET_NAME : CHERRY_SHEET_NAME;
+    var sheet = getOrCreateSheet(ss, sheetName);
+
+    var duplicateRow = findDuplicateRow(sheet, formData);
+
+    if (duplicateRow > 0 && !formData.forceUpdate) {
+      return { status: 'duplicate' };
+    }
+
+    var rowData = buildRowData(formData);
+
+    if (duplicateRow > 0) {
+      sheet.getRange(duplicateRow, 1, 1, rowData.length).setValues([rowData]);
+    } else {
+      sheet.appendRow(rowData);
+    }
+
+    return { status: 'success' };
+
+  } catch (e) {
+    return { status: 'error', message: '오류: ' + e.message };
+  }
+}
+
+function getOrCreateSheet(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (sheet) return sheet;
+
+  sheet = ss.insertSheet(sheetName);
+
+  if (sheetName === ORJO_SHEET_NAME) {
+    sheet.getRange(1, 1, 1, 5).setValues([
+      ['type', 'grade', 'name', 'email', 'password(6자리이상)']
+    ]);
+  } else {
+    sheet.getRange(1, 1).setValue('학교명');
+    sheet.getRange(2, 1).setValue('패스만료기한');
+    sheet.getRange(2, 2).setValue('2026-00-00');
+    sheet.getRange(4, 1, 1, 7).setValues([
+      ['구분', '학년', '반', '학번', '성명', '아이디(email)', '비밀번호\n(4자리수 이상)']
+    ]);
+    sheet.getRange(4, 7).setWrap(true);
+  }
+
+  return sheet;
+}
+
+function findDuplicateRow(sheet, formData) {
+  var lastRow = sheet.getLastRow();
+  var dataStartIndex = formData.platform === 'cherry' ? 4 : 1;
+
+  if (lastRow &lt;= dataStartIndex) return 0;
+
+  var data = sheet.getDataRange().getValues();
+
+  for (var i = dataStartIndex; i &lt; data.length; i++) {
+    var row = data[i];
+
+    if (formData.platform === 'orjo') {
+      if (formData.role === 'teacher') {
+        if (row[0] === '선생님' &amp;&amp; row[2] === formData.name) return i + 1;
+      } else {
+        if (row[0] === '학생' &amp;&amp; row[1] === (formData.grade + '학년') &amp;&amp; row[2] === formData.name) return i + 1;
+      }
+    } else {
+      if (formData.role === 'teacher') {
+        if (row[0] === '선생님' &amp;&amp; row[4] === formData.name) return i + 1;
+      } else {
+        var hakbun = 10000 + parseInt(formData.classNum) * 100 + parseInt(formData.studentNum);
+        if (row[0] === '학생' &amp;&amp; row[3] === hakbun) return i + 1;
+      }
+    }
+  }
+  return 0;
+}
+
+function buildRowData(formData) {
+  var email = formData.userId + '@nsgch.kr';
+
+  if (formData.platform === 'orjo') {
+    if (formData.role === 'teacher') {
+      return ['선생님', '', formData.name, email, formData.password];
+    } else {
+      return ['학생', formData.grade + '학년', formData.name, email, formData.password];
+    }
+  } else {
+    if (formData.role === 'teacher') {
+      return ['선생님', '', '', '', formData.name, email, formData.password];
+    } else {
+      var hakbun = 10000 + parseInt(formData.classNum) * 100 + parseInt(formData.studentNum);
+      return ['학생', 1, parseInt(formData.classNum), hakbun, formData.name, email, formData.password];
+    }
+  }
+}</pre>
+        <button class="copy-btn" onclick="copyCode('gs-code', this)">📋 코드 복사하기</button>
+      </div>
+    </div>
+
+    <!-- index.html -->
+    <div class="code-toggle">
+      <button class="code-toggle-header" onclick="toggleCode('code-html')">
+        <span class="code-toggle-title">
+          <span class="ctag" style="background:#e55;">HTML</span>
+          index.html — 학생이 보는 입력 화면
+        </span>
+        <span class="code-toggle-arrow" id="arrow-code-html">▼</span>
+      </button>
+      <div class="code-body" id="code-html">
+        <div class="code-desc">학생이 링크를 열었을 때 보이는 웹 화면 코드입니다. 구글 앱스크립트 프로젝트에서 HTML 파일로 추가하고 이름을 <code style="background:#f1f5f9;padding:1px 5px;border-radius:3px;font-size:11px;">index</code>로 설정하세요.</div>
+        <pre id="html-code">&lt;!-- 전체 코드는 cherry_class/index.html 파일을 참고하세요 --&gt;
+&lt;!-- 아래는 핵심 구조만 표시한 것입니다 --&gt;
+
+&lt;!-- 화면 1: 선생님/학생 선택 --&gt;
+&lt;div id="s-role" class="screen active"&gt;
+  &lt;button onclick="selectRole('teacher')"&gt;선생님&lt;/button&gt;
+  &lt;button onclick="selectRole('student')"&gt;학생&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;!-- 화면 2: 학년 선택 (학생만) --&gt;
+&lt;div id="s-grade" class="screen"&gt;
+  &lt;button onclick="selectGrade(1)"&gt;1학년&lt;/button&gt;
+  &lt;button onclick="selectGrade(2)"&gt;2학년&lt;/button&gt;
+  &lt;button onclick="selectGrade(3)"&gt;3학년&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;!-- 화면 3: 오르조/체리 선택 --&gt;
+&lt;!-- (2·3학년이면 체리 버튼 자동 비활성화) --&gt;
+&lt;div id="s-platform" class="screen"&gt;
+  &lt;button onclick="selectPlatform('orjo')"&gt;오르조&lt;/button&gt;
+  &lt;button id="cherry-btn" onclick="selectPlatform('cherry')"&gt;체리스쿨&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;!-- 화면 4: 정보 입력 폼 (동적 생성) --&gt;
+&lt;div id="s-form" class="screen"&gt;
+  &lt;div id="form-body"&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- 화면 5: 완료 --&gt;
+&lt;div id="s-done" class="screen"&gt;
+  &lt;div id="done-content"&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+// 서버에 데이터 전송
+google.script.run
+  .withSuccessHandler(onSubmitResult)
+  .withFailureHandler(onSubmitError)
+  .submitData(formData);
+&lt;/script&gt;</pre>
+        <button class="copy-btn" onclick="alert('전체 코드는 cherry_class/index.html 파일을 확인하세요.')">📋 전체 파일 경로: cherry_class/index.html</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 배포 방법 -->
+  <section id="deploy">
+    <div class="section-label">Deployment</div>
+    <div class="section-title">직접 만들어보려면?</div>
+    <div class="deploy-steps">
+      <div class="deploy-step">
+        <div class="deploy-num">1</div>
+        <div>
+          <h4>구글 스프레드시트 만들기</h4>
+          <p>구글 드라이브에서 새 스프레드시트를 만들고 이름을 원하는 대로 지정합니다.</p>
+        </div>
+      </div>
+      <div class="deploy-step">
+        <div class="deploy-num">2</div>
+        <div>
+          <h4>앱스크립트 열기</h4>
+          <p>스프레드시트 상단 메뉴 → <code>확장 프로그램</code> → <code>Apps Script</code> 클릭</p>
+        </div>
+      </div>
+      <div class="deploy-step">
+        <div class="deploy-num">3</div>
+        <div>
+          <h4>코드 붙여넣기</h4>
+          <p><code>코드.gs</code>에 Code.gs 내용 붙여넣기 → <code>+</code> 버튼으로 HTML 파일 추가 → 이름을 <code>index</code>로 설정 → index.html 내용 붙여넣기</p>
+        </div>
+      </div>
+      <div class="deploy-step">
+        <div class="deploy-num">4</div>
+        <div>
+          <h4>웹 앱으로 배포</h4>
+          <p>우측 상단 <code>배포</code> → <code>새 배포</code> → 유형: <code>웹 앱</code> → 액세스 권한: <code>모든 사용자</code> → 배포</p>
+        </div>
+      </div>
+      <div class="deploy-step">
+        <div class="deploy-num">5</div>
+        <div>
+          <h4>링크 공유</h4>
+          <p>생성된 URL을 학생들에게 공유합니다. 시트 탭과 헤더는 첫 제출 시 자동으로 생성됩니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. 활용 팁 -->
+  <section id="tips">
+    <div class="section-label">Tips</div>
+    <div class="section-title">AI와 대화할 때 이렇게 하세요</div>
+    <div class="tip-list">
+      <div class="tip-item">
+        <span class="tip-icon">💬</span>
+        <span><strong>먼저 질문을 받으세요.</strong> AI에게 "만들기 전에 질문부터 해라"고 하면 요구사항을 구체화하는 데 훨씬 도움이 됩니다. 이 프로젝트도 28개의 질문을 먼저 주고받았습니다.</span>
+      </div>
+      <div class="tip-item">
+        <span class="tip-icon">📄</span>
+        <span><strong>계획서를 먼저 받으세요.</strong> 코드를 바로 짜달라고 하지 말고, 계획서(HTML)를 먼저 보여달라고 하면 내가 원하는 방향이 맞는지 확인할 수 있습니다.</span>
+      </div>
+      <div class="tip-item">
+        <span class="tip-icon">🤔</span>
+        <span><strong>이해 안 되는 건 꼭 물어보세요.</strong> "왜 이 단계가 필요한가요?" 라고 물으면 AI가 더 단순한 방법을 찾아줍니다. 불필요한 단계가 사라졌습니다.</span>
+      </div>
+      <div class="tip-item">
+        <span class="tip-icon">📁</span>
+        <span><strong>실제 파일을 보여주세요.</strong> 업체 양식 엑셀 파일을 AI에게 직접 분석하게 하면 컬럼 구조를 정확히 반영합니다. 직접 설명하는 것보다 빠르고 정확합니다.</span>
+      </div>
+      <div class="tip-item">
+        <span class="tip-icon">🔄</span>
+        <span><strong>다른 용도로도 응용 가능합니다.</strong> 아이디·비밀번호 수집 외에도 설문조사, 신청서, 동의서 등 어떤 정보 수집에도 같은 방식을 적용할 수 있습니다.</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 푸터 -->
+<footer>
+  <p>
+    <strong>구글 앱스크립트로 학생 명단 수집 자동화하기</strong>
+    <button class="maker-btn-footer" onclick="document.getElementById('makerModal').classList.add('open')">만든이</button>
+  </p>
+  <p>Made with <strong>Claude Code</strong> (Anthropic) · 2026</p>
+</footer>
+
+<!-- 만든이 모달 -->
+<div class="modal-overlay" id="makerModal" onclick="closeMakerModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('makerModal').classList.remove('open')">✕</button>
+    <div class="maker-icon">👨‍🏫</div>
+    <h3>장동욱</h3>
+    <p class="maker-school">논산여자상업고등학교</p>
+    <div class="maker-tags">
+      <span class="maker-tag">통합과학</span>
+      <span class="maker-tag">AI 도구 활용</span>
+      <span class="maker-tag">업무 자동화</span>
+    </div>
+    <p class="maker-note">코드를 몰라도 AI와 대화만으로<br>실무 도구를 만들 수 있다는 것을<br>직접 보여주고 싶었습니다.</p>
+  </div>
+</div>
+
+<script>
+  function toggleCode(id) {
+    var body = document.getElementById(id);
+    var arrow = document.getElementById('arrow-' + id);
+    var isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    arrow.classList.toggle('open', !isOpen);
+  }
+
+  function copyCode(id, btn) {
+    var text = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(text).then(function() {
+      btn.textContent = '✅ 복사됐습니다!';
+      setTimeout(function() { btn.textContent = '📋 코드 복사하기'; }, 2000);
+    });
+  }
+
+  function closeMakerModal(e) {
+    if (e.target === document.getElementById('makerModal'))
+      document.getElementById('makerModal').classList.remove('open');
+  }
+</script>
+</body>
+</html>
